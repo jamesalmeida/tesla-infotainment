@@ -1,8 +1,16 @@
+import cybertruckDataUrl from '../../../public/car-models/tesla-cybertruck-2024.glb?inline';
 import model3DataUrl from '../../../public/car-models/tesla-model-3-2018.glb?inline';
+import modelSDataUrl from '../../../public/car-models/tesla-model-s-2021.glb?inline';
+import modelXDataUrl from '../../../public/car-models/tesla-model-x-2021.glb?inline';
 import modelYDataUrl from '../../../public/car-models/tesla-model-y-2026.glb?inline';
 import { CAR_MODELS, type CarModel } from '../../state/sampleData';
 import { CAR_MODEL_SPECS } from './carModels';
-import { DOOR_IDS, doorNodeName, SPINNING_WHEEL_NODES } from './vehiclePose';
+import {
+  DOOR_IDS,
+  doorNodeName,
+  falconWingLowerNodeName,
+  SPINNING_WHEEL_NODES,
+} from './vehiclePose';
 
 interface GltfNode {
   name?: string;
@@ -17,6 +25,9 @@ interface GltfJson {
 const MODEL_DATA: Record<CarModel, string> = {
   'model-3': model3DataUrl,
   'model-y': modelYDataUrl,
+  'model-s': modelSDataUrl,
+  'model-x': modelXDataUrl,
+  cybertruck: cybertruckDataUrl,
 };
 
 // Reads the node tree straight from the shipped model, so a model swap that nests the axles
@@ -62,6 +73,7 @@ test.each(models)('%s: has the doors, lids, lamps and paint the 3D view drives',
     'bonnet_dummy',
     'boot_dummy',
     ...DOOR_IDS.map(doorNodeName),
+    ...(spec.falconWings ? [falconWingLowerNodeName('lr'), falconWingLowerNodeName('rr')] : []),
     spec.chargePortNode,
     ...Object.values(spec.lights).flat(),
   ];

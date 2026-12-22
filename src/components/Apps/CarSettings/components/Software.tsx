@@ -201,6 +201,17 @@ const About = () => {
             </a>{' '}
             (CC BY-NC 4.0; cut into doors, lids and wheels for this simulator)
           </li>
+          <li>
+            geyges for sharing the{' '}
+            <a
+              href="https://sketchfab.com/3d-models/tesla-cybertruck-foundation-series-2024-b33f210c060d4bb1bdc73512e84c722e"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              3D model of the 2024 Tesla Cybertruck Foundation Series
+            </a>{' '}
+            (re-rigged and compressed for this simulator)
+          </li>
         </ul>
       </div>
     </div>

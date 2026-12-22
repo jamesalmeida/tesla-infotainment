@@ -262,7 +262,7 @@ describe('settings', () => {
     ['update preference', { updatePreference: 'nightly' }, 'updatePreference'],
     ['wheels', { wheelConfig: 'square' }, 'wheelConfig'],
     ['paint', { paint: 'chrome' }, 'paint'],
-    ['car model', { carModel: 'cybertruck' }, 'carModel'],
+    ['car model', { carModel: 'semi' }, 'carModel'],
     ['plate', { licensePlate: 'TOO LONG PLATE' }, 'licensePlate'],
     ['vehicle name', { vehicleName: '   ' }, 'vehicleName'],
     ['filters', { superchargerFilters: { minPowerKw: 3 } }, 'superchargerFilters'],

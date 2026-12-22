@@ -52,6 +52,17 @@ describe('poses', () => {
     expect(getPartTargets('trunk', CLOSED_DOORS).trunk).toBeLessThan(0);
   });
 
+  it('honours per-model lid angle overrides such as a drop-down tailgate', () => {
+    const tailgate = (85 * Math.PI) / 180;
+    const frunk = (48 * Math.PI) / 180;
+    expect(getPartTargets('trunk', CLOSED_DOORS, { trunk: tailgate }).trunk).toBe(tailgate);
+    expect(getPartTargets('frunk', CLOSED_DOORS, { frunk }).frunk).toBe(frunk);
+    expect(getPartTargets('park', CLOSED_DOORS, { frunk, trunk: tailgate })).toMatchObject({
+      frunk: 0,
+      trunk: 0,
+    });
+  });
+
   it('settles and then reports nothing moving', () => {
     const parts = createParts(getPartTargets('park', CLOSED_DOORS));
     const targets = getPartTargets('trunk', CLOSED_DOORS);
