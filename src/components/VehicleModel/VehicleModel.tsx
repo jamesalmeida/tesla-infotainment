@@ -12,11 +12,11 @@ import {
 } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Stage, useEnvironment, useGLTF, OrbitControls } from '@react-three/drei';
-import { Box3, Raycaster, Vector3 } from 'three';
+import { AdditiveBlending, Box3, Raycaster, Vector3 } from 'three';
 import type * as THREE from 'three';
 import { getCarModelPath } from '../../utils/assetPaths';
 import { paintFinish, type CarModel, type PaintColor } from '../../state/sampleData';
-import { CAR_MODEL_SPECS, type LightGroup } from './carModels';
+import { CAR_MODEL_SPECS, type CarModelSpec, type LightGroup } from './carModels';
 import type { CarLightState } from './vehicleLights';
 import { NO_ANCHORS, setCompartmentAnchors, type ScreenPoint } from './compartmentAnchors';
 import {
@@ -25,8 +25,12 @@ import {
   CLOSED_DOORS,
   DEFAULT_AZIMUTH,
   DOOR_IDS,
+  DOOR_OPEN_ANGLE,
+  FALCON_WING_LOWER_ANGLE,
+  FALCON_WING_TOP_ANGLE,
   createParts,
   doorNodeName,
+  falconWingLowerNodeName,
   findDoorId,
   getPartTargets,
   isClick,
@@ -89,6 +93,7 @@ interface CarNodes {
   frunk: THREE.Object3D | undefined;
   trunk: THREE.Object3D | undefined;
   doors: Partial<Record<DoorId, THREE.Object3D>>;
+  lowerDoors: Partial<Record<'lr' | 'rr', THREE.Object3D>>;
 }
 
 type OrbitControlsHandle = ComponentRef<typeof OrbitControls>;
@@ -127,19 +132,42 @@ const stageEnvironment = {
 // default car's file is already on its way: index.html preloads it.
 useEnvironment.preload(stageEnvironment);
 
-function applyParts(nodes: CarNodes, parts: CarParts) {
+function applyParts(nodes: CarNodes, parts: CarParts, spec: CarModelSpec) {
   nodes.car.rotation.y = parts.rotation.value;
   if (nodes.frunk) nodes.frunk.rotation.x = parts.frunk.value;
   if (nodes.trunk) nodes.trunk.rotation.x = parts.trunk.value;
   for (const id of DOOR_IDS) {
     const door = nodes.doors[id];
-    if (door) door.rotation.z = parts[id].value;
+    if (!door) continue;
+    if (spec.falconWings && (id === 'lr' || id === 'rr')) {
+      // Left doors animate to -DOOR_OPEN_ANGLE and right doors to +DOOR_OPEN_ANGLE;
+      // flip the sign so +Y lifts the left wing upward and -Y lifts the right wing.
+      const ratio = -parts[id].value / DOOR_OPEN_ANGLE;
+      door.rotation.y = ratio * FALCON_WING_TOP_ANGLE;
+      const lower = nodes.lowerDoors[id];
+      if (lower) lower.rotation.y = -ratio * FALCON_WING_LOWER_ANGLE;
+    } else {
+      door.rotation.z = parts[id].value;
+    }
   }
 }
 
 type EmissiveMaterial = THREE.MeshStandardMaterial & {
   emissive: THREE.Color;
   emissiveIntensity: number;
+};
+
+// Pure-emissive lamp overlays (black base colour with an emissive map) sit just over the
+// lamp housings and are authored for additive blending, so unlit areas stay invisible.
+const prepareLampMaterial = (material: THREE.Material) => {
+  const cloned = material.clone();
+  const standard = cloned as THREE.MeshStandardMaterial;
+  if (standard.emissiveMap && standard.color && standard.color.getHex() === 0) {
+    standard.blending = AdditiveBlending;
+    standard.transparent = true;
+    standard.depthWrite = false;
+  }
+  return cloned;
 };
 
 // The model files reuse a few light materials across unrelated lamps, so each group gets its
@@ -152,8 +180,8 @@ const collectMeshes = (root: THREE.Object3D, names: readonly string[]): THREE.Me
       if (!mesh.isMesh) return;
       // Give every lamp its own material instance.
       mesh.material = Array.isArray(mesh.material)
-        ? mesh.material.map((material) => material.clone())
-        : mesh.material.clone();
+        ? mesh.material.map(prepareLampMaterial)
+        : prepareLampMaterial(mesh.material);
       meshes.push(mesh);
     });
   });
@@ -222,6 +250,10 @@ function Model({
       doors: Object.fromEntries(
         DOOR_IDS.map((id) => [id, scene.getObjectByName(doorNodeName(id))]),
       ),
+      lowerDoors: {
+        lr: scene.getObjectByName(falconWingLowerNodeName('lr')),
+        rr: scene.getObjectByName(falconWingLowerNodeName('rr')),
+      },
     }),
     [scene],
   );
@@ -401,11 +433,14 @@ function Model({
   };
 
   useFrame((state, delta) => {
-    const targets = getPartTargets(pose, doorStates);
+    const targets = getPartTargets(pose, doorStates, {
+      frunk: spec.frunkOpenAngle,
+      trunk: spec.trunkOpenAngle,
+    });
     // The first frame places the car in its pose. Later changes animate.
     partsRef.current ??= createParts(targets);
     const isMoving = stepParts(partsRef.current, targets, delta);
-    applyParts(nodes, partsRef.current);
+    applyParts(nodes, partsRef.current, spec);
     publishAnchors(state);
     if (speed > 0) {
       wheelAngle.current += speed * delta * 0.08;
@@ -592,7 +627,7 @@ export function VehicleModel({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
     >
-      <FittedStage fitMargin={fitMargin}>
+      <FittedStage key={model} fitMargin={fitMargin}>
         <Model
           key={model}
           model={model}

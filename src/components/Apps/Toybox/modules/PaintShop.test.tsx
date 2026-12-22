@@ -38,6 +38,12 @@ test('a model choice swaps the 3D car', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Model Y' }));
   expect(read().model).toBe('model-y');
   expect(screen.getByRole('button', { name: 'Model Y' })).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(screen.getByRole('button', { name: 'Cybertruck' }));
+  expect(read().model).toBe('cybertruck');
+  expect(screen.getByRole('button', { name: 'Cybertruck' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 test('wheels and the plate are real settings', () => {

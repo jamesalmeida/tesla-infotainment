@@ -6,6 +6,7 @@ User-facing changes to the Tesla Infotainment Simulator. Format: [Keep a Changel
 
 ### Added
 
+- Model S, Model X (with articulated falcon-wing rear doors) and Cybertruck (with a drop-down tailgate) alongside the Model 3 and Model Y in Toybox > Paint Shop.
 - A 2026 Model Y alongside the Model 3, picked in Toybox > Paint Shop. Its doors, frunk, trunk, wheels, lamps and paint work like the Model 3's.
 - Paint Shop colours have a metallic or gloss finish on the 3D car, so Midnight Silver, Deep Blue and Red Multi-Coat look closer to the real paints.
 - Media, tire-pressure and trip cards under the car, a swipe-to-shift drive strip, and a full-width Park View with a park scene.

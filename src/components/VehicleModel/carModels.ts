@@ -15,6 +15,12 @@ export interface CarModelSpec {
   paintMaterials: readonly string[];
   // A node at the charge port, on the car's left side near the back.
   chargePortNode: string;
+  // Optional overrides for cars whose lids or rear doors move differently from a saloon.
+  frunkOpenAngle?: number;
+  trunkOpenAngle?: number;
+  // Model X rear doors hinge at the roof spine (door_{lr,rr}_dummy) with an articulated
+  // lower joint (door_{lr,rr}_lower) that folds as the wing rises.
+  falconWings?: boolean;
 }
 
 export const CAR_MODEL_SPECS: Record<CarModel, CarModelSpec> = {
@@ -50,5 +56,59 @@ export const CAR_MODEL_SPECS: Record<CarModel, CarModelSpec> = {
     },
     paintMaterials: ['paint'],
     chargePortNode: 'signal_rear_l',
+  },
+  // 2021 Model S Plaid, re-rigged to match the shared Z-up rig.
+  'model-s': {
+    file: 'tesla-model-s-2021.glb',
+    lights: {
+      headlights: ['Headlights_Front'],
+      fog: ['Foglights_Front'],
+      leftSignal: ['Left_Turn_Signal'],
+      rightSignal: ['Right_Turn_Signal'],
+      brake: ['Brakelight_Trunk'],
+      reverse: ['Reverse_Light'],
+      rear: ['Headlights_Rear', 'headlights_Trunk'],
+    },
+    paintMaterials: ['Ultra Red', 'Ultra Red - Fade', 'Ultra Red - Rough'],
+    chargePortNode: 'Charge_Cap',
+  },
+  // 2021 Model X Plaid, re-rigged with articulated falcon-wing rear doors.
+  'model-x': {
+    file: 'tesla-model-x-2021.glb',
+    lights: {
+      headlights: ['Headlights_Front'],
+      fog: ['Fog_Lights'],
+      leftSignal: ['Left_Turn_Signal_Front', 'Left_Turn_Signal_Rear'],
+      rightSignal: ['Right_Turn_Signal_Front', 'Right_Turn_Signal_Rear'],
+      brake: ['Brake_Lights', 'Brake_Lights_Spoiler'],
+      reverse: ['Reverse_Light'],
+      rear: ['Headlights_Rear', 'Headlights_Trunk'],
+    },
+    paintMaterials: ['Deep Blue', 'Deep Blue - Fade', 'Deep Blue - Rough'],
+    chargePortNode: 'Charge_Cap',
+    falconWings: true,
+  },
+  // 2024 Cybertruck Foundation Series (geyges on Sketchfab), re-rigged with a drop-down tailgate.
+  cybertruck: {
+    file: 'tesla-cybertruck-2024.glb',
+    lights: {
+      headlights: ['Headlights2_105', 'DRL2_13'],
+      fog: [],
+      leftSignal: ['Left_Turn_Signal_Front2_96'],
+      rightSignal: ['Right_Turn_Signal_Front2_95'],
+      brake: ['Brake_Lights_Left2_99', 'Brake_Lights_Right2_101', 'Brake_Lights_Trunk2_54'],
+      reverse: ['Reverse_Lights2_97'],
+      rear: [
+        'Headlights_Trunk2_55',
+        'Headllights_Rear_Left2_100',
+        'Headllights_Rear_Right2_98',
+        'Park_Lights2_110',
+      ],
+    },
+    paintMaterials: ['Stainless_Steel'],
+    chargePortNode: 'ChargeCap2_47',
+    frunkOpenAngle: (48 * Math.PI) / 180,
+    // The tailgate hinges along its bottom edge and folds flat outward (+X).
+    trunkOpenAngle: (85 * Math.PI) / 180,
   },
 };

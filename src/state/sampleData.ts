@@ -78,6 +78,9 @@ export type WheelConfig = (typeof WHEEL_OPTIONS)[number]['value'];
 export const CAR_MODELS = [
   { value: 'model-3', label: 'Model 3' },
   { value: 'model-y', label: 'Model Y' },
+  { value: 'model-s', label: 'Model S' },
+  { value: 'model-x', label: 'Model X' },
+  { value: 'cybertruck', label: 'Cybertruck' },
 ] as const;
 
 export type CarModel = (typeof CAR_MODELS)[number]['value'];

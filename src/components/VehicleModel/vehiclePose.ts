@@ -52,7 +52,17 @@ const SETTLE_EPSILON = 0.0005;
 // Pointer travel in pixels past which a press on the car is an orbit drag, not a click.
 const MAX_CLICK_TRAVEL = 6;
 
-const DOOR_OPEN_ANGLE = (65 * Math.PI) / 180;
+export const DOOR_OPEN_ANGLE = (65 * Math.PI) / 180;
+
+// Falcon-wing rear doors (Model X) lift upward around +Y at the roof spine while their
+// lower hinge folds back slightly so the side panel hangs cleanly overhead.
+export const FALCON_WING_TOP_ANGLE = degrees(80);
+export const FALCON_WING_LOWER_ANGLE = degrees(28);
+
+export interface LidAngles {
+  frunk?: number;
+  trunk?: number;
+}
 
 const POSE_TARGETS: Record<VehiclePose, { rotation: number; frunk: number; trunk: number }> = {
   park: { rotation: Math.PI, frunk: 0, trunk: 0 },
@@ -70,6 +80,10 @@ export function doorNodeName(door: DoorId) {
   return `door_${door}_dummy`;
 }
 
+export function falconWingLowerNodeName(door: 'lr' | 'rr') {
+  return `door_${door}_lower`;
+}
+
 // All four doors hinge at their front edge, so a door's rear edge swings outward when
 // left doors turn clockwise about +Z and right doors anticlockwise.
 export function doorAngle(door: DoorId, isOpen: boolean) {
@@ -77,9 +91,16 @@ export function doorAngle(door: DoorId, isOpen: boolean) {
   return door.startsWith('l') ? -DOOR_OPEN_ANGLE : DOOR_OPEN_ANGLE;
 }
 
-export function getPartTargets(pose: VehiclePose, doors: DoorStates): Record<CarPart, number> {
+export function getPartTargets(
+  pose: VehiclePose,
+  doors: DoorStates,
+  lidAngles?: LidAngles,
+): Record<CarPart, number> {
+  const base = POSE_TARGETS[pose];
   return {
-    ...POSE_TARGETS[pose],
+    rotation: base.rotation,
+    frunk: pose === 'frunk' && lidAngles?.frunk !== undefined ? lidAngles.frunk : base.frunk,
+    trunk: pose === 'trunk' && lidAngles?.trunk !== undefined ? lidAngles.trunk : base.trunk,
     lf: doorAngle('lf', doors.lf),
     lr: doorAngle('lr', doors.lr),
     rf: doorAngle('rf', doors.rf),
