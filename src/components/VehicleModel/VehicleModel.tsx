@@ -19,6 +19,7 @@ import { paintFinish, type CarModel, type PaintColor } from '../../state/sampleD
 import { CAR_MODEL_SPECS, type CarModelSpec, type LightGroup } from './carModels';
 import type { CarLightState } from './vehicleLights';
 import { NO_ANCHORS, setCompartmentAnchors, type ScreenPoint } from './compartmentAnchors';
+import { applyTonneau, collectTonneauSlats, type TonneauSlat } from './tonneau';
 import {
   AZIMUTH_RETURN_DELAY_MS,
   AZIMUTH_SMOOTH_TIME,
@@ -34,6 +35,7 @@ import {
   findDoorId,
   getPartTargets,
   isClick,
+  isTrunkNode,
   MAX_ELEVATION,
   MIN_ELEVATION,
   nearestAngle,
@@ -53,9 +55,13 @@ export type { DoorId, DoorStates, VehiclePose };
 
 interface VehicleModelProps {
   pose: VehiclePose;
+  // Cybertruck's powered bed cover opens independently of the frunk and tailgate.
+  tonneauOpen?: boolean;
   // Controls the doors. Leave it out and the model keeps its own door state.
   doors?: DoorStates;
   onDoorToggle?: (door: DoorId) => void;
+  // Called when the user clicks an open manual-close tailgate on the 3D car to close it.
+  onTrunkClose?: () => void;
   // Called once the model has loaded, which is what the loading screen waits for.
   onReady?: () => void;
   // Lamps and paint follow the store, so the 3D car shows what the screen says.
@@ -92,6 +98,8 @@ interface CarNodes {
   car: THREE.Object3D;
   frunk: THREE.Object3D | undefined;
   trunk: THREE.Object3D | undefined;
+  tonneauRoot: THREE.Object3D | undefined;
+  tonneauSlats: TonneauSlat[];
   doors: Partial<Record<DoorId, THREE.Object3D>>;
   lowerDoors: Partial<Record<'lr' | 'rr', THREE.Object3D>>;
 }
@@ -113,6 +121,10 @@ const CAMERA_FOV = 22;
 const FRUNK_LIFT = 0.38;
 // The trunk's point is low on the tail, so its label goes higher to clear the roofline.
 const TRUNK_LIFT = 0.8;
+// On Cybertruck the tonneau label sits high above the bed and the tailgate label sits lower
+// behind it so the two rear labels stay vertically staggered and never overlap.
+const TONNEAU_LIFT = 0.95;
+const TAILGATE_LIFT = 0.28;
 const LOCK_LIFT = 0.36;
 const LOCK_LINE_GAP = 0.1;
 
@@ -136,6 +148,7 @@ function applyParts(nodes: CarNodes, parts: CarParts, spec: CarModelSpec) {
   nodes.car.rotation.y = parts.rotation.value;
   if (nodes.frunk) nodes.frunk.rotation.x = parts.frunk.value;
   if (nodes.trunk) nodes.trunk.rotation.x = parts.trunk.value;
+  applyTonneau(nodes.tonneauSlats, parts.tonneau.value);
   for (const id of DOOR_IDS) {
     const door = nodes.doors[id];
     if (!door) continue;
@@ -221,8 +234,10 @@ const collectPaintMaterials = (
 function Model({
   model,
   pose,
+  tonneauOpen = false,
   doors,
   onDoorToggle,
+  onTrunkClose,
   onReady,
   pressRef,
   lights,
@@ -242,11 +257,14 @@ function Model({
   const [localDoors, setLocalDoors] = useState(CLOSED_DOORS);
   const doorStates = doors ?? localDoors;
   const partsRef = useRef<CarParts | null>(null);
-  const nodes = useMemo<CarNodes>(
-    () => ({
+  const nodes = useMemo<CarNodes>(() => {
+    const tonneauRoot = spec.tonneauNode ? scene.getObjectByName(spec.tonneauNode) : undefined;
+    return {
       car: scene,
       frunk: scene.getObjectByName('bonnet_dummy'),
       trunk: scene.getObjectByName('boot_dummy'),
+      tonneauRoot,
+      tonneauSlats: collectTonneauSlats(tonneauRoot),
       doors: Object.fromEntries(
         DOOR_IDS.map((id) => [id, scene.getObjectByName(doorNodeName(id))]),
       ),
@@ -254,9 +272,8 @@ function Model({
         lr: scene.getObjectByName(falconWingLowerNodeName('lr')),
         rr: scene.getObjectByName(falconWingLowerNodeName('rr')),
       },
-    }),
-    [scene],
-  );
+    };
+  }, [scene, spec.tonneauNode]);
 
   const lightGroups = useMemo(
     () =>
@@ -286,6 +303,7 @@ function Model({
   const anchorsRef = useRef<{
     frunk: Vector3 | null;
     trunk: Vector3 | null;
+    tonneau: Vector3 | null;
     centre: Vector3;
     roof: Vector3;
     port: [Vector3, Vector3] | null;
@@ -297,7 +315,7 @@ function Model({
   // back to the tab asks too, in case an animation was cut off when the tab was hidden.
   useEffect(() => {
     invalidate();
-  }, [invalidate, pose, doorStates, frameloop]);
+  }, [invalidate, pose, doorStates, tonneauOpen, frameloop]);
 
   useEffect(() => {
     if (!lights) return;
@@ -386,9 +404,20 @@ function Model({
         const step = point.clone().addScaledVector(outward, 0.3);
         port = [scene.worldToLocal(point), scene.worldToLocal(step)];
       }
+      let tonneau: Vector3 | null = null;
+      if (nodes.tonneauRoot && nodes.tonneauSlats.length > 0) {
+        // Anchor roughly a third of the way back along the bed cover, matching the car's screen
+        // and keeping clear of both the roof lock and the rear tailgate label.
+        const anchorSlat = nodes.tonneauSlats[Math.floor(nodes.tonneauSlats.length * 0.3)];
+        const worldPoint = nodes.tonneauRoot.localToWorld(
+          new Vector3(anchorSlat.x, anchorSlat.y, 0),
+        );
+        tonneau = scene.worldToLocal(worldPoint);
+      }
       anchorsRef.current = {
         frunk: lidTop(nodes.frunk),
         trunk: lidTop(nodes.trunk),
+        tonneau,
         centre: scene.worldToLocal(carCentre.clone()),
         roof: scene.worldToLocal(
           new Vector3(carCentre.x, new Box3().setFromObject(scene).max.y, carCentre.z),
@@ -419,24 +448,31 @@ function Model({
       const middle = toScreen(centre);
       if (point && middle) chargePort = { ...point, side: point.x >= middle.x ? 1 : -1 } as const;
     }
-    const { frunk, trunk, roof } = anchorsRef.current;
+    const { frunk, trunk, tonneau, roof } = anchorsRef.current;
     setCompartmentAnchors({
       frunk: toScreen(frunk),
       trunk: toScreen(trunk),
+      tonneau: toScreen(tonneau),
       chargePort,
       roof: toScreen(roof),
       frunkLabel: toScreen(frunk, FRUNK_LIFT),
-      trunkLabel: toScreen(trunk, TRUNK_LIFT),
+      trunkLabel: toScreen(trunk, spec.tonneauNode ? TAILGATE_LIFT : TRUNK_LIFT),
+      tonneauLabel: toScreen(tonneau, TONNEAU_LIFT),
       lockIcon: toScreen(roof, LOCK_LIFT),
       roofLine: toScreen(roof, LOCK_LINE_GAP),
     });
   };
 
   useFrame((state, delta) => {
-    const targets = getPartTargets(pose, doorStates, {
-      frunk: spec.frunkOpenAngle,
-      trunk: spec.trunkOpenAngle,
-    });
+    const targets = getPartTargets(
+      pose,
+      doorStates,
+      {
+        frunk: spec.frunkOpenAngle,
+        trunk: spec.trunkOpenAngle,
+      },
+      tonneauOpen,
+    );
     // The first frame places the car in its pose. Later changes animate.
     partsRef.current ??= createParts(targets);
     const isMoving = stepParts(partsRef.current, targets, delta);
@@ -453,11 +489,21 @@ function Model({
     }
   });
 
-  useEffect(() => () => setCompartmentAnchors(NO_ANCHORS), []);
+  useEffect(
+    () => () => {
+      applyTonneau(nodes.tonneauSlats, 0);
+      setCompartmentAnchors(NO_ANCHORS);
+    },
+    [nodes.tonneauSlats],
+  );
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation();
     if (!isClick(pressRef.current.travel)) return;
+    if (spec.manualTrunkClose && pose === 'trunk' && isTrunkNode(event.object)) {
+      onTrunkClose?.();
+      return;
+    }
     const door = findDoorId(event.object);
     if (!door) return;
     if (!doors) setLocalDoors((current) => ({ ...current, [door]: !current[door] }));
@@ -579,8 +625,10 @@ const isTabHidden = () => document.hidden;
 
 export function VehicleModel({
   pose,
+  tonneauOpen = false,
   doors,
   onDoorToggle,
+  onTrunkClose,
   onReady,
   lights,
   paint,
@@ -633,8 +681,10 @@ export function VehicleModel({
           model={model}
           scale={0.01}
           pose={pose}
+          tonneauOpen={tonneauOpen}
           doors={doors}
           onDoorToggle={onDoorToggle}
+          onTrunkClose={onTrunkClose}
           onReady={onReady}
           pressRef={pressRef}
           lights={lights}

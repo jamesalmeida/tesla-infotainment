@@ -21,6 +21,13 @@ export interface CarModelSpec {
   // Model X rear doors hinge at the roof spine (door_{lr,rr}_dummy) with an articulated
   // lower joint (door_{lr,rr}_lower) that folds as the wing rises.
   falconWings?: boolean;
+  // Cybertruck's powered bed cover: a chain of nested slat nodes under this root.
+  tonneauNode?: string;
+  // Display name for the rear compartment button when it differs from "Trunk" (e.g. "Tailgate").
+  trunkLabel?: string;
+  // True when the rear lid must be closed manually by clicking it on the 3D car rather than
+  // via an on-screen "Close" button (Cybertruck's tailgate).
+  manualTrunkClose?: boolean;
 }
 
 export const CAR_MODEL_SPECS: Record<CarModel, CarModelSpec> = {
@@ -110,5 +117,8 @@ export const CAR_MODEL_SPECS: Record<CarModel, CarModelSpec> = {
     frunkOpenAngle: (48 * Math.PI) / 180,
     // The tailgate hinges along its bottom edge and folds flat outward (+X).
     trunkOpenAngle: (85 * Math.PI) / 180,
+    tonneauNode: 'Tonneau_111',
+    trunkLabel: 'Tailgate',
+    manualTrunkClose: true,
   },
 };

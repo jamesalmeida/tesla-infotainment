@@ -77,6 +77,11 @@ function execute(
         actions.toggleCompartment(command.compartment);
       }
       return;
+    case 'tonneau':
+      if (state.tonneauOpen !== command.open) {
+        actions.toggleTonneau();
+      }
+      return;
     case 'app':
       if (activeApp(state) !== command.app) actions.toggleApp(command.app);
       return;

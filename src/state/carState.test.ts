@@ -209,6 +209,39 @@ describe('closures and lock', () => {
     expect(refused.notice?.message).toBe('Shift to Park to open the frunk');
   });
 
+  test('Cybertruck tonneau opens independently of the tailgate and closes on Park exit or model switch', () => {
+    const pickCybertruck: CarAction = { type: 'settings/set', patch: { carModel: 'cybertruck' } };
+    const tonneau: CarAction = { type: 'tonneau/toggle' };
+    const tailgate: CarAction = { type: 'compartment/toggle', compartment: 'trunk' };
+
+    // Non-Cybertruck models cannot open the tonneau.
+    const refusedModel = reduce(tonneau);
+    expect(refusedModel.tonneauOpen).toBe(false);
+    expect(refusedModel.notice?.message).toBe('This vehicle does not have a tonneau cover');
+
+    // Cybertruck can open the tonneau alongside the tailgate and close them independently.
+    const bothOpen = reduce(pickCybertruck, tonneau, tailgate);
+    expect(bothOpen.tonneauOpen).toBe(true);
+    expect(bothOpen.openCompartment).toBe('trunk');
+    expect(carReducer(bothOpen, tailgate).tonneauOpen).toBe(true);
+    expect(carReducer(bothOpen, tonneau).openCompartment).toBe('trunk');
+
+    // Leaving Park or switching to another model closes the tonneau.
+    expect(carReducer(bothOpen, gear('D')).tonneauOpen).toBe(false);
+    expect(
+      carReducer(bothOpen, { type: 'settings/set', patch: { carModel: 'model-3' } }).tonneauOpen,
+    ).toBe(false);
+
+    // Refused outside Park, and tailgate refusal uses the Cybertruck name.
+    const drivingCybertruck = reduce(pickCybertruck, gear('D'));
+    expect(carReducer(drivingCybertruck, tonneau).notice?.message).toBe(
+      'Shift to Park to open the tonneau',
+    );
+    expect(carReducer(drivingCybertruck, tailgate).notice?.message).toBe(
+      'Shift to Park to open the tailgate',
+    );
+  });
+
   test('the car locks on Drive and unlocks on Park, each behind a setting', () => {
     const unlocked = reduce({ type: 'lock/toggle' });
     expect(unlocked.isLocked).toBe(false);

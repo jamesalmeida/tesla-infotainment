@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { useCar, useCarActions } from '../../state/CarStateContext';
 import { isDriving } from '../../state/carState';
 import CarLock from '../CarLock/CarLock';
+import { CAR_MODEL_SPECS } from '../VehicleModel/carModels';
 import {
   getCompartmentAnchors,
   subscribeCompartmentAnchors,
@@ -14,6 +15,9 @@ interface Leader {
   line: SVGLineElement;
   anchor: ScreenPoint | null;
   hang: ScreenPoint | null;
+  // When true, the label is allowed to sit below the cabin roofline (e.g. Cybertruck's
+  // tailgate label hanging lower behind the tonneau label, still above its own anchor).
+  allowBelowRoof?: boolean;
 }
 
 // Below this the car's view is too short to hang labels over it, as on a phone, so they
@@ -49,6 +53,15 @@ const moveTo = (element: HTMLElement, left: number, top: number) => {
   element.style.transform = `translate(${left - element.offsetLeft}px, ${top - element.offsetTop}px)`;
 };
 
+interface PlacedLeader {
+  label: HTMLButtonElement;
+  line: SVGLineElement;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 // Hangs a label beside a vertical line that drops from above its part of the car down to it,
 // as the car's own screen does: the text reads to the right of the line, unless that would
 // run off the edge, when it moves to the left.
@@ -56,14 +69,25 @@ const moveTo = (element: HTMLElement, left: number, top: number) => {
 // camera is.
 // Nor does it go up into the status row.
 function placeLeader(
-  { label, line, anchor, hang }: Leader & { anchor: ScreenPoint; hang: ScreenPoint },
+  {
+    label,
+    line,
+    anchor,
+    hang,
+    allowBelowRoof,
+  }: Leader & { anchor: ScreenPoint; hang: ScreenPoint },
   origin: DOMRect,
   roofline: number | null,
   ceiling: number,
-) {
+): PlacedLeader {
   const width = label.offsetWidth;
+  const height = label.offsetHeight;
   const x = hang.x - origin.left;
-  const highest = roofline === null ? Infinity : roofline - origin.top - label.offsetHeight;
+  const highest = allowBelowRoof
+    ? anchor.y - origin.top - height - GAP
+    : roofline === null
+      ? Infinity
+      : roofline - origin.top - height;
   const top = Math.max(Math.min(hang.y - origin.top, highest), ceiling - origin.top);
   const fitsRight = x + GAP + width <= origin.width;
   const side = fitsRight || x - GAP - width < LEFT_GUTTER ? 'right' : 'left';
@@ -79,6 +103,7 @@ function placeLeader(
   line.setAttribute('x2', `${anchor.x - origin.left}`);
   line.setAttribute('y2', `${anchor.y - origin.top}`);
   line.style.visibility = 'visible';
+  return { label, line, left, top, width, height };
 }
 
 // How far out from the charge port its button sits, as on the car: a short line, then the bolt.
@@ -110,16 +135,27 @@ function placePort(
 
 export function CompartmentControls() {
   const driving = useCar(isDriving);
+  const carModel = useCar((state) => state.settings.carModel);
   const openCompartment = useCar((state) => state.openCompartment);
+  const tonneauOpen = useCar((state) => state.tonneauOpen);
   const portOpen = useCar((state) => state.chargePortOpen);
-  const { toggleCompartment, toggleChargePort } = useCarActions();
+  const { toggleCompartment, toggleTonneau, toggleChargePort } = useCarActions();
+
+  const spec = CAR_MODEL_SPECS[carModel];
+  const hasTonneau = Boolean(spec.tonneauNode);
+  const trunkName = spec.trunkLabel ?? 'Trunk';
+  // Cybertruck's tailgate must be closed manually by clicking it on the 3D car rather than
+  // via a "Close Tailgate" button on screen.
+  const showTrunkButton = !(spec.manualTrunkClose && openCompartment === 'trunk');
 
   const rootRef = useRef<HTMLDivElement>(null);
   const lockRef = useRef<HTMLDivElement>(null);
   const frunkLabel = useRef<HTMLButtonElement>(null);
   const trunkLabel = useRef<HTMLButtonElement>(null);
+  const tonneauLabel = useRef<HTMLButtonElement>(null);
   const frunkLine = useRef<SVGLineElement>(null);
   const trunkLine = useRef<SVGLineElement>(null);
+  const tonneauLine = useRef<SVGLineElement>(null);
   const portButton = useRef<HTMLButtonElement>(null);
   const portLine = useRef<SVGLineElement>(null);
   const lockLine = useRef<SVGLineElement>(null);
@@ -129,8 +165,7 @@ export function CompartmentControls() {
     const draw = () => {
       const root = rootRef.current;
       const lock = lockRef.current;
-      if (!root || !lock || !frunkLabel.current || !trunkLabel.current) return;
-      if (!frunkLine.current || !trunkLine.current) return;
+      if (!root || !lock || !frunkLabel.current || !frunkLine.current) return;
       const stage = document.querySelector('.vehicleStage canvas');
       const roomy = !stage || stage.getBoundingClientRect().height >= MIN_STAGE_HEIGHT;
       const anchors = getCompartmentAnchors();
@@ -146,23 +181,54 @@ export function CompartmentControls() {
           anchor: anchors.frunk,
           hang: anchors.frunkLabel ?? null,
         },
-        {
+      ];
+      if (trunkLabel.current && trunkLine.current) {
+        leaders.push({
           label: trunkLabel.current,
           line: trunkLine.current,
           anchor: anchors.trunk,
           hang: anchors.trunkLabel ?? null,
-        },
-      ];
+          allowBelowRoof: hasTonneau,
+        });
+      } else if (trunkLine.current) {
+        trunkLine.current.style.visibility = 'hidden';
+      }
+      if (tonneauLabel.current && tonneauLine.current) {
+        leaders.push({
+          label: tonneauLabel.current,
+          line: tonneauLine.current,
+          anchor: anchors.tonneau ?? null,
+          hang: anchors.tonneauLabel ?? null,
+        });
+      } else if (tonneauLine.current) {
+        tonneauLine.current.style.visibility = 'hidden';
+      }
+      let placedTrunk: PlacedLeader | null = null;
+      let placedTonneau: PlacedLeader | null = null;
       for (const leader of leaders) {
         if (roomy && leader.anchor && leader.hang) {
-          placeLeader(
+          const placed = placeLeader(
             { ...leader, anchor: leader.anchor, hang: leader.hang },
             origin,
             anchors.roof?.y ?? null,
             ceiling,
           );
+          if (leader.label === trunkLabel.current) placedTrunk = placed;
+          if (leader.label === tonneauLabel.current) placedTonneau = placed;
         } else {
           hide(leader);
+        }
+      }
+      // Keep Cybertruck's Tonneau label cleanly above Tailgate when their columns sit close.
+      if (placedTonneau && placedTrunk) {
+        const overlapsX =
+          placedTonneau.left < placedTrunk.left + placedTrunk.width + GAP &&
+          placedTrunk.left < placedTonneau.left + placedTonneau.width + GAP;
+        const maxTonneauTop = placedTrunk.top - placedTonneau.height - GAP;
+        if (overlapsX && placedTonneau.top > maxTonneauTop) {
+          const liftedTop = Math.max(maxTonneauTop, ceiling - origin.top);
+          moveTo(placedTonneau.label, placedTonneau.left, liftedTop);
+          placedTonneau.line.setAttribute('y1', `${liftedTop}`);
         }
       }
 
@@ -215,7 +281,7 @@ export function CompartmentControls() {
       observer?.disconnect();
       window.removeEventListener('resize', draw);
     };
-  }, []);
+  }, [hasTonneau, showTrunkButton]);
 
   return (
     <div ref={rootRef} className={`carModelStatus ${driving ? 'fade-out' : 'fade-in'}`}>
@@ -224,6 +290,7 @@ export function CompartmentControls() {
         <line ref={trunkLine} />
         <line ref={portLine} />
         <line ref={lockLine} />
+        <line ref={tonneauLine} />
       </svg>
       <button
         ref={portButton}
@@ -251,17 +318,32 @@ export function CompartmentControls() {
       <div ref={lockRef} className="toggleLocks">
         <CarLock />
       </div>
-      <button
-        ref={trunkLabel}
-        type="button"
-        className="toggleTrunk no-select"
-        data-side="right"
-        onClick={() => toggleCompartment('trunk')}
-      >
-        {openCompartment === 'trunk' ? 'Close' : 'Open'}
-        <br />
-        <span className="trunk">Trunk</span>
-      </button>
+      {hasTonneau && (
+        <button
+          ref={tonneauLabel}
+          type="button"
+          className="toggleTonneau no-select"
+          data-side="right"
+          onClick={toggleTonneau}
+        >
+          {tonneauOpen ? 'Close' : 'Open'}
+          <br />
+          <span className="tonneau">Tonneau</span>
+        </button>
+      )}
+      {showTrunkButton && (
+        <button
+          ref={trunkLabel}
+          type="button"
+          className="toggleTrunk no-select"
+          data-side="right"
+          onClick={() => toggleCompartment('trunk')}
+        >
+          {openCompartment === 'trunk' ? 'Close' : 'Open'}
+          <br />
+          <span className="trunk">{trunkName}</span>
+        </button>
+      )}
     </div>
   );
 }

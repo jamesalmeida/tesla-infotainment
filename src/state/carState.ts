@@ -529,6 +529,8 @@ export interface CarState {
   driveUnlocked: boolean;
   // Only one can be open at a time.
   openCompartment: Compartment | null;
+  // Cybertruck's powered bed cover moves independently of the frunk and tailgate.
+  tonneauOpen: boolean;
   doors: DoorStates;
   isLocked: boolean;
   signal: TurnSignal;
@@ -602,6 +604,7 @@ export type CarAction =
   | { type: 'modal/toggle'; modal: ModalId }
   | { type: 'modal/close' }
   | { type: 'compartment/toggle'; compartment: Compartment }
+  | { type: 'tonneau/toggle' }
   | { type: 'door/toggle'; door: DoorId }
   | { type: 'lock/toggle' }
   | { type: 'signal/left' }
@@ -692,6 +695,7 @@ export const initialCarState: CarState = {
   activeModal: null,
   driveUnlocked: false,
   openCompartment: null,
+  tonneauOpen: false,
   doors: CLOSED_DOORS,
   isLocked: true,
   signal: 'off',
@@ -1125,7 +1129,21 @@ export function canOpenApp(state: CarState, app: AppId): Permission {
 
 export function canOpenCompartment(state: CarState, compartment: Compartment): Permission {
   if (!isParked(state)) {
-    return { allowed: false, reason: `Shift to Park to open the ${compartment}` };
+    const label =
+      compartment === 'trunk' && state.settings.carModel === 'cybertruck'
+        ? 'tailgate'
+        : compartment;
+    return { allowed: false, reason: `Shift to Park to open the ${label}` };
+  }
+  return ALLOWED;
+}
+
+export function canOpenTonneau(state: CarState): Permission {
+  if (state.settings.carModel !== 'cybertruck') {
+    return { allowed: false, reason: 'This vehicle does not have a tonneau cover' };
+  }
+  if (!isParked(state)) {
+    return { allowed: false, reason: 'Shift to Park to open the tonneau' };
   }
   return ALLOWED;
 }
@@ -1250,6 +1268,7 @@ function enterCarWash(state: CarState): CarState {
     overlayMode: 'car-wash',
     carWashRestore: { wipers, sentry },
     chargePortOpen: false,
+    tonneauOpen: false,
     sentryAlarm: false,
     settings: { ...state.settings, wipers: { mode: 'off' }, sentry: false, windowsVented: false },
   };
@@ -1277,6 +1296,7 @@ function shift(state: CarState, gear: Gear): CarState {
     gear,
     // Closures can only be open in Park.
     openCompartment: gear === 'P' ? state.openCompartment : null,
+    tonneauOpen: gear === 'P' && state.tonneauOpen,
     autopilot: gear === 'D' ? state.autopilot : 'off',
     sentryAlarm: gear === 'P' && state.sentryAlarm,
     easyEntryActive: gear === 'P' && state.settings.easyEntry,
@@ -1904,6 +1924,7 @@ export function carReducer(state: CarState, action: CarAction): CarState {
       const next = applySettings(state, action.patch);
       return {
         ...next,
+        tonneauOpen: next.settings.carModel === 'cybertruck' && state.tonneauOpen,
         easyEntryActive: state.easyEntryActive && next.settings.easyEntry,
         settings: next.settings.requireSafetyFeatures
           ? safetyFeaturesOn(next.settings)
@@ -2199,6 +2220,16 @@ export function carReducer(state: CarState, action: CarAction): CarState {
       const permission = canOpenCompartment(state, action.compartment);
       return permission.allowed
         ? { ...state, openCompartment: action.compartment }
+        : notify(state, permission.reason);
+    }
+
+    case 'tonneau/toggle': {
+      if (state.tonneauOpen) {
+        return { ...state, tonneauOpen: false };
+      }
+      const permission = canOpenTonneau(state);
+      return permission.allowed
+        ? { ...state, tonneauOpen: true }
         : notify(state, permission.reason);
     }
 

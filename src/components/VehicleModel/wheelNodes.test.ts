@@ -74,6 +74,7 @@ test.each(models)('%s: has the doors, lids, lamps and paint the 3D view drives',
     'boot_dummy',
     ...DOOR_IDS.map(doorNodeName),
     ...(spec.falconWings ? [falconWingLowerNodeName('lr'), falconWingLowerNodeName('rr')] : []),
+    ...(spec.tonneauNode ? [spec.tonneauNode] : []),
     spec.chargePortNode,
     ...Object.values(spec.lights).flat(),
   ];

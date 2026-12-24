@@ -489,7 +489,8 @@ body {
 }
 
 .toggleFrunk,
-.toggleTrunk {
+.toggleTrunk,
+.toggleTonneau {
   min-width: max(calc(50 * var(--u)), var(--tap-target));
   min-height: var(--tap-target);
   padding: 0;
@@ -556,7 +557,8 @@ body {
 }
 
 .frunk,
-.trunk {
+.trunk,
+.tonneau {
   font: inherit;
   color: inherit;
 }

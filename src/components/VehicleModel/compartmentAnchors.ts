@@ -14,13 +14,15 @@ export interface PortPoint extends ScreenPoint {
 export interface CompartmentAnchors {
   frunk: ScreenPoint | null;
   trunk: ScreenPoint | null;
+  tonneau?: ScreenPoint | null;
   chargePort: PortPoint | null;
   // The middle of the roof, where the lock's line ends.
   roof: ScreenPoint | null;
-  // Points a set height straight up from the frunk, trunk and roof, where the car hangs each
-  // label and the lock. Being in the scene, they keep their place as the car turns.
+  // Points a set height straight up from the frunk, trunk, tonneau and roof, where the car hangs
+  // each label and the lock. Being in the scene, they keep their place as the car turns.
   frunkLabel?: ScreenPoint | null;
   trunkLabel?: ScreenPoint | null;
+  tonneauLabel?: ScreenPoint | null;
   lockIcon?: ScreenPoint | null;
   // Just above the roof, where the lock's line stops short of the car.
   roofLine?: ScreenPoint | null;
@@ -29,6 +31,7 @@ export interface CompartmentAnchors {
 export const NO_ANCHORS: CompartmentAnchors = {
   frunk: null,
   trunk: null,
+  tonneau: null,
   chargePort: null,
   roof: null,
 };
@@ -43,10 +46,12 @@ export const setCompartmentAnchors = (next: CompartmentAnchors): void => {
   if (
     samePoint(current.frunk, next.frunk) &&
     samePoint(current.trunk, next.trunk) &&
+    samePoint(current.tonneau, next.tonneau) &&
     samePoint(current.chargePort, next.chargePort) &&
     samePoint(current.roof, next.roof) &&
     samePoint(current.frunkLabel, next.frunkLabel) &&
     samePoint(current.trunkLabel, next.trunkLabel) &&
+    samePoint(current.tonneauLabel, next.tonneauLabel) &&
     samePoint(current.lockIcon, next.lockIcon) &&
     samePoint(current.roofLine, next.roofLine) &&
     current.chargePort?.side === next.chargePort?.side
