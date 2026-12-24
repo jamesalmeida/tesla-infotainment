@@ -4,9 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    # A dependency joins the first group it matches, so the React/3D group
-    # comes first: those packages must move together, and three's 0.x
-    # releases count as "minor" bumps even when they break things.
+    # Keep React and the 3D stack in their own group: those packages move
+    # together, and three's 0.x releases count as "minor" bumps even when
+    # they break things.
     groups:
       react:
         patterns:
@@ -16,7 +16,17 @@ updates:
           - '@react-spring/*'
           - three
       # One PR a week for everything that should not break anything.
+      # Exclude the react group explicitly: Dependabot routes minor/patch
+      # updates to a group with update-types ahead of one without them.
       minor-and-patch:
+        patterns:
+          - '*'
+        exclude-patterns:
+          - react
+          - react-dom
+          - '@react-three/*'
+          - '@react-spring/*'
+          - three
         update-types:
           - minor
           - patch
