@@ -31,9 +31,9 @@ export interface CarModelSpec {
 }
 
 export const CAR_MODEL_SPECS: Record<CarModel, CarModelSpec> = {
-  // Ameer Studio's 2018 Model 3 (CC-BY), rigged as downloaded.
+  // Model 3 3D model (unknown source and licence), rigged as downloaded.
   'model-3': {
-    file: 'tesla-model-3-2018.glb',
+    file: 'tesla-model-3.glb',
     lights: {
       // Both headlamps' meshes sit under this one node.
       headlights: ['chrome_Lights_head_l'],

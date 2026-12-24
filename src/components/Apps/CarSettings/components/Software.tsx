@@ -181,16 +181,6 @@ const About = () => {
         <h3>Thanks:</h3>
         <ul>
           <li>
-            Ameer Studio for sharing the{' '}
-            <a
-              href="https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              3D model of the Tesla Model 3
-            </a>
-          </li>
-          <li>
             BloxBloger for sharing the{' '}
             <a
               href="https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847"
