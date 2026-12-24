@@ -129,7 +129,8 @@ function VehicleView({ onSettled, wide }: { onSettled: () => void; wide: boolean
   const rightLit = useCar(rightSignalLit);
   const blinkOn = useBlink(leftLit || rightLit);
   const lights = carLightState(state, blinkOn);
-  const { toggleDoor } = useCarActions();
+  const { toggleCompartment, toggleDoor } = useCarActions();
+  const handleTrunkClose = useCallback(() => toggleCompartment('trunk'), [toggleCompartment]);
   const [canRender] = useState(hasWebGL);
 
   // With no WebGL there is nothing to wait for.
@@ -146,8 +147,10 @@ function VehicleView({ onSettled, wide }: { onSettled: () => void; wide: boolean
         <Suspense fallback={null}>
           <VehicleModel
             pose={pose}
+            tonneauOpen={state.tonneauOpen}
             doors={state.doors}
             onDoorToggle={toggleDoor}
+            onTrunkClose={handleTrunkClose}
             onReady={onSettled}
             lights={lights}
             paint={paint}

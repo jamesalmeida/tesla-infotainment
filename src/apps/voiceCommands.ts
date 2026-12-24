@@ -6,6 +6,7 @@ export type VoiceCommand =
   | { kind: 'navigate'; query: string }
   | { kind: 'temperature'; value: number }
   | { kind: 'compartment'; compartment: 'trunk' | 'frunk'; open: boolean }
+  | { kind: 'tonneau'; open: boolean }
   | { kind: 'app'; app: AppId }
   | { kind: 'settings'; panel: SettingsPanel }
   | { kind: 'gear'; gear: Gear }
@@ -58,11 +59,16 @@ export function parseVoiceCommand(input: string): VoiceCommand {
   );
   if (temperature) return { kind: 'temperature', value: clampTemperature(Number(temperature[1])) };
 
-  const compartment = text.match(/^(open|close) (?:the )?(trunk|frunk)$/);
+  const tonneau = text.match(/^(open|close) (?:the )?tonneau(?: cover)?$/);
+  if (tonneau) {
+    return { kind: 'tonneau', open: tonneau[1] === 'open' };
+  }
+
+  const compartment = text.match(/^(open|close) (?:the )?(trunk|frunk|tailgate)$/);
   if (compartment) {
     return {
       kind: 'compartment',
-      compartment: compartment[2] as 'trunk' | 'frunk',
+      compartment: compartment[2] === 'frunk' ? 'frunk' : 'trunk',
       open: compartment[1] === 'open',
     };
   }
@@ -104,6 +110,8 @@ export function describeVoiceCommand(command: VoiceCommand): string {
       return `Temperature set to ${command.value}`;
     case 'compartment':
       return `${command.compartment === 'trunk' ? 'Trunk' : 'Frunk'} ${command.open ? 'opening' : 'closing'}`;
+    case 'tonneau':
+      return `Tonneau ${command.open ? 'opening' : 'closing'}`;
     case 'app':
       return `Opening ${APPS[command.app].label}`;
     case 'settings':

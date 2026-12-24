@@ -57,6 +57,19 @@ test('a door opening and shutting makes the same sound as the trunk', () => {
   expect(playCarSound).toHaveBeenCalledWith('door', 50);
 });
 
+test('opening and closing the Cybertruck tonneau plays the door sound', () => {
+  const { result } = renderSounds();
+  act(() => result.current.setSettings({ carModel: 'cybertruck' }));
+  vi.mocked(playCarSound).mockClear();
+
+  act(() => result.current.toggleTonneau());
+  expect(playCarSound).toHaveBeenCalledWith('door', 50);
+  vi.mocked(playCarSound).mockClear();
+
+  act(() => result.current.toggleTonneau());
+  expect(playCarSound).toHaveBeenCalledWith('door', 50);
+});
+
 test('a turn signal ticks, and shifting gear is silent', () => {
   const { result } = renderSounds();
 

@@ -8,7 +8,7 @@ export { CLOSED_DOORS, DOOR_IDS };
 
 export type VehiclePose = 'park' | 'drive' | 'frunk' | 'trunk';
 
-export type CarPart = 'rotation' | 'frunk' | 'trunk' | DoorId;
+export type CarPart = 'rotation' | 'frunk' | 'trunk' | 'tonneau' | DoorId;
 
 // Where the camera rests around the car, in radians. A drag orbits away and the car stays
 // where it was left, then eases back after a few seconds, as on the car.
@@ -37,6 +37,7 @@ const SMOOTH_TIMES: Record<CarPart, number> = {
   rotation: 0.5,
   frunk: 0.4,
   trunk: 0.4,
+  tonneau: 0.6,
   lf: 0.3,
   lr: 0.3,
   rf: 0.3,
@@ -95,12 +96,14 @@ export function getPartTargets(
   pose: VehiclePose,
   doors: DoorStates,
   lidAngles?: LidAngles,
+  tonneauOpen = false,
 ): Record<CarPart, number> {
   const base = POSE_TARGETS[pose];
   return {
     rotation: base.rotation,
     frunk: pose === 'frunk' && lidAngles?.frunk !== undefined ? lidAngles.frunk : base.frunk,
     trunk: pose === 'trunk' && lidAngles?.trunk !== undefined ? lidAngles.trunk : base.trunk,
+    tonneau: tonneauOpen ? 1 : 0,
     lf: doorAngle('lf', doors.lf),
     lr: doorAngle('lr', doors.lr),
     rf: doorAngle('rf', doors.rf),
@@ -121,6 +124,7 @@ export function createParts(targets: Record<CarPart, number>): CarParts {
     rotation: at(targets.rotation),
     frunk: at(targets.frunk),
     trunk: at(targets.trunk),
+    tonneau: at(targets.tonneau),
     lf: at(targets.lf),
     lr: at(targets.lr),
     rf: at(targets.rf),
@@ -164,6 +168,14 @@ export function findDoorId(object: { name: string; parent: unknown } | null): Do
     if (door) return door;
   }
   return null;
+}
+
+// Whether a clicked mesh belongs to the rear lid / tailgate (`boot_dummy`).
+export function isTrunkNode(object: { name: string; parent: unknown } | null): boolean {
+  for (let node = object; node; node = node.parent as typeof object) {
+    if (node.name === 'boot_dummy') return true;
+  }
+  return false;
 }
 
 export function isClick(pointerTravel: number) {

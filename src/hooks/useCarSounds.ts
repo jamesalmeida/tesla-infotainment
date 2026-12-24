@@ -11,6 +11,7 @@ import { useCar } from '../state/CarStateContext';
 interface SoundState {
   isLocked: boolean;
   compartment: string | null;
+  tonneauOpen: boolean;
   openDoors: number;
 }
 
@@ -22,24 +23,29 @@ export function useCarSounds() {
   const volume = useCar((state) => state.volume);
   const isLocked = useCar((state) => state.isLocked);
   const compartment = useCar((state) => state.openCompartment);
+  const tonneauOpen = useCar((state) => state.tonneauOpen);
   const isIndicating = useCar((state) => state.signal !== 'off' || state.hazards);
   const isParked = useCar((state) => state.gear === 'P');
   const openDoors = useCar((state) => Object.values(state.doors).filter(Boolean).length);
-  const previous = useRef<SoundState>({ isLocked, compartment, openDoors });
+  const previous = useRef<SoundState>({ isLocked, compartment, tonneauOpen, openDoors });
 
   useEffect(() => {
     const before = previous.current;
-    previous.current = { isLocked, compartment, openDoors };
+    previous.current = { isLocked, compartment, tonneauOpen, openDoors };
     if (!enabled) return;
 
     if (isLocked && !before.isLocked && lockSound) playLockChime(volume);
-    // A door opening or shutting makes the same sound as the frunk and trunk.
-    if (compartment !== before.compartment || openDoors !== before.openDoors) {
+    // A door opening or shutting makes the same sound as the frunk, trunk and tonneau.
+    if (
+      compartment !== before.compartment ||
+      tonneauOpen !== before.tonneauOpen ||
+      openDoors !== before.openDoors
+    ) {
       playCarSound('door', volume);
     }
     // Shifting is silent. The warning chime is for a door opened while the car is in gear.
     if (openDoors > before.openDoors && !isParked) playCarSound('doorAjar', volume);
-  }, [compartment, enabled, isLocked, isParked, lockSound, openDoors, volume]);
+  }, [compartment, enabled, isLocked, isParked, lockSound, openDoors, tonneauOpen, volume]);
 
   // The tick follows the blinker: on while any signal or the hazards are on, off the moment
   // they all are. Volume is applied separately, so changing it doesn't restart the loop.

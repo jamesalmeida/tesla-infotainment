@@ -9,6 +9,7 @@ import {
   findDoorId,
   getPartTargets,
   isClick,
+  isTrunkNode,
   nearestAngle,
   stepDamped,
   stepParts,
@@ -61,6 +62,18 @@ describe('poses', () => {
       frunk: 0,
       trunk: 0,
     });
+  });
+
+  it('tracks the tonneau independently of the frunk and trunk', () => {
+    expect(getPartTargets('park', CLOSED_DOORS, undefined, true)).toMatchObject({
+      frunk: 0,
+      trunk: 0,
+      tonneau: 1,
+    });
+    expect(getPartTargets('trunk', CLOSED_DOORS, undefined, true)).toMatchObject({
+      tonneau: 1,
+    });
+    expect(getPartTargets('park', CLOSED_DOORS, undefined, false).tonneau).toBe(0);
   });
 
   it('settles and then reports nothing moving', () => {
@@ -183,6 +196,22 @@ describe('doors', () => {
     mesh.name = 'chassis_primary_0';
     chassis.add(mesh);
     expect(findDoorId(mesh)).toBeNull();
+  });
+
+  it('recognises meshes under boot_dummy as the trunk / tailgate', () => {
+    const boot = new Object3D();
+    boot.name = 'boot_dummy';
+    const spatial = new Object3D();
+    spatial.name = 'Trunk_Spatial_48';
+    const mesh = new Object3D();
+    mesh.name = 'Trunk2_50';
+    boot.add(spatial);
+    spatial.add(mesh);
+    expect(isTrunkNode(mesh)).toBe(true);
+
+    const chassis = new Object3D();
+    chassis.name = 'chassis';
+    expect(isTrunkNode(chassis)).toBe(false);
   });
 });
 

@@ -159,3 +159,87 @@ test('the charge port button follows the port and opens it', () => {
   act(() => setCompartmentAnchors(NO_ANCHORS));
   expect(button.style.visibility).toBe('hidden');
 });
+
+test('Cybertruck shows Open/Close Tonneau and Open Tailgate without a Close Tailgate button', () => {
+  const cybertruckState = {
+    ...initialCarState,
+    settings: { ...initialCarState.settings, carModel: 'cybertruck' as const },
+  };
+  function Readout() {
+    const openCompartment = useCar((state) => state.openCompartment);
+    const tonneauOpen = useCar((state) => state.tonneauOpen);
+    return (
+      <>
+        <output aria-label="compartment">{openCompartment ?? 'closed'}</output>
+        <output aria-label="tonneau">{tonneauOpen ? 'open' : 'closed'}</output>
+      </>
+    );
+  }
+  render(
+    <CarStateProvider initialState={cybertruckState}>
+      <CompartmentControls />
+      <Readout />
+    </CarStateProvider>,
+  );
+
+  // Cybertruck labels the rear button "Open Tailgate" and adds "Open Tonneau".
+  expect(screen.queryByRole('button', { name: /Trunk/ })).not.toBeInTheDocument();
+  const tonneau = screen.getByRole('button', { name: /Open\s*Tonneau/ });
+  const tailgate = screen.getByRole('button', { name: /Open\s*Tailgate/ });
+
+  // Opening and closing the tonneau keeps both Open and Close button states.
+  fireEvent.click(tonneau);
+  expect(screen.getByLabelText('tonneau')).toHaveTextContent('open');
+  expect(screen.getByRole('button', { name: /Close\s*Tonneau/ })).toBeInTheDocument();
+
+  // Opening the tailgate hides its on-screen button (closed manually on the 3D tailgate)
+  // while leaving the tonneau button open and independent.
+  fireEvent.click(tailgate);
+  expect(screen.getByLabelText('compartment')).toHaveTextContent('trunk');
+  expect(screen.getByLabelText('tonneau')).toHaveTextContent('open');
+  expect(screen.queryByRole('button', { name: /Tailgate/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Close\s*Tonneau/ })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /Close\s*Tonneau/ }));
+  expect(screen.getByLabelText('tonneau')).toHaveTextContent('closed');
+  expect(screen.getByRole('button', { name: /Open\s*Tonneau/ })).toBeInTheDocument();
+});
+
+test('Cybertruck places the tonneau leader above the roof and staggers the tailgate below it', () => {
+  const cybertruckState = {
+    ...initialCarState,
+    settings: { ...initialCarState.settings, carModel: 'cybertruck' as const },
+  };
+  render(
+    <CarStateProvider initialState={cybertruckState}>
+      <CompartmentControls />
+    </CarStateProvider>,
+  );
+  const root = document.querySelector<HTMLElement>('.carModelStatus')!;
+  vi.spyOn(root, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 400, 100));
+
+  act(() =>
+    setCompartmentAnchors({
+      frunk: { x: 80, y: 290 },
+      trunk: { x: 360, y: 270 },
+      tonneau: { x: 290, y: 245 },
+      chargePort: null,
+      roof: { x: 200, y: 200 },
+      frunkLabel: { x: 80, y: 150 },
+      trunkLabel: { x: 360, y: 225 },
+      tonneauLabel: { x: 290, y: 145 },
+      lockIcon: { x: 200, y: 120 },
+      roofLine: { x: 200, y: 190 },
+    }),
+  );
+
+  const lines = [...document.querySelectorAll<SVGLineElement>('.compartmentLeaders line')];
+  const trunkLine = lines[1];
+  const tonneauLine = lines[4];
+  expect(tonneauLine.style.visibility).toBe('visible');
+  expect(trunkLine.style.visibility).toBe('visible');
+  // Tailgate label sits lower than the tonneau label (higher y1) so they never collide.
+  expect(Number(trunkLine.getAttribute('y1'))).toBeGreaterThan(
+    Number(tonneauLine.getAttribute('y1')),
+  );
+});

@@ -53,6 +53,7 @@ export interface CarActions {
   toggleModal: (modal: ModalId) => void;
   closeModal: () => void;
   toggleCompartment: (compartment: Compartment) => void;
+  toggleTonneau: () => void;
   toggleDoor: (door: DoorId) => void;
   toggleLock: () => void;
   toggleLeftSignal: () => void;
@@ -174,6 +175,7 @@ const createActions = ({ dispatch }: CarStore): CarActions => ({
   toggleModal: (modal) => dispatch({ type: 'modal/toggle', modal }),
   closeModal: () => dispatch({ type: 'modal/close' }),
   toggleCompartment: (compartment) => dispatch({ type: 'compartment/toggle', compartment }),
+  toggleTonneau: () => dispatch({ type: 'tonneau/toggle' }),
   toggleDoor: (door) => dispatch({ type: 'door/toggle', door }),
   toggleLock: () => dispatch({ type: 'lock/toggle' }),
   toggleLeftSignal: () => dispatch({ type: 'signal/left' }),
