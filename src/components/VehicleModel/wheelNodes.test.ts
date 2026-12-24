@@ -1,5 +1,5 @@
 import cybertruckDataUrl from '../../../public/car-models/tesla-cybertruck-2024.glb?inline';
-import model3DataUrl from '../../../public/car-models/tesla-model-3-2018.glb?inline';
+import model3DataUrl from '../../../public/car-models/tesla-model-3.glb?inline';
 import modelSDataUrl from '../../../public/car-models/tesla-model-s-2021.glb?inline';
 import modelXDataUrl from '../../../public/car-models/tesla-model-x-2021.glb?inline';
 import modelYDataUrl from '../../../public/car-models/tesla-model-y-2026.glb?inline';

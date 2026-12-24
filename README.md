@@ -174,7 +174,7 @@ Everything in `public/` is deployed with the site. The [MIT License](LICENSE) co
 | `public/` (`app-preview.png`, `app-preview-02.png`)     | Screenshots of this app. The README uses the first; the second is unused                       | This project                                                                                                                                     | Screenshots of this project; they show the Tesla-style UI                     |
 | `public/` (`manifest.json`, `robots.txt`)               | PWA manifest and crawler rules                                                                 | This project                                                                                                                                     | MIT                                                                           |
 | `public/audio/`                                         | Five car sound effects (hazards, door, horn, two seatbelt alarms). Not used yet; kept for #118 | Unknown. The file names look like stock sound-library IDs plus a build hash, but nothing confirms that                                           | Unknown; confirm before wiring them in                                        |
-| `public/car-models/tesla-model-3-2018.glb`              | Tesla Model 3 3D model                                                                         | [Ameer Studio on Sketchfab](https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f)                                 | CC-BY (#4)                                                                    |
+| `public/car-models/tesla-model-3.glb`                   | Tesla Model 3 3D model                                                                         | Unknown                                                                                                                                          | Unknown                                                                       |
 | `public/car-models/tesla-model-y-2026.glb`              | 2026 Tesla Model Y Performance 3D model, cut into doors, lids and wheels and compressed        | [BloxBloger on Sketchfab](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847)                       | CC-BY-NC-4.0 (non-commercial use only)                                        |
 | `public/car-models/tesla-model-s-2021.glb`              | 2021 Tesla Model S Plaid 3D model, re-rigged and compressed                                    | Shared on #221; GLB generator metadata reads `Tesla Android 4.63.0-4791`                                                                         | Unknown; confirm provenance/rights before commercial or public redistribution |
 | `public/car-models/tesla-model-x-2021.glb`              | 2021 Tesla Model X Plaid 3D model, re-rigged (with falcon-wing rear doors) and compressed      | Shared on #221; GLB generator metadata reads `Tesla Android 4.63.0-4791`                                                                         | Unknown; confirm provenance/rights before commercial or public redistribution |
@@ -184,7 +184,6 @@ Everything in `public/` is deployed with the site. The [MIT License](LICENSE) co
 
 ### Thanks
 
-- Want to thank Ameer Studio for sharing the [3D model of the Tesla Model 3](https://sketchfab.com/3d-models/tesla-2018-model-3-5ef9b845aaf44203b6d04e2c677e444f) I'm using in the simulator.
 - Thanks to BloxBloger for sharing the [3D model of the 2026 Tesla Model Y Performance](https://sketchfab.com/3d-models/2026-tesla-model-y-performance-8a0bc252f9da4015a02a7bd99efd4847) ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). This project split its panels into doors, bonnet, tailgate and wheels and compressed it.
 - Thanks to Patrick Stillhart for sharing the [OutRun video game on Codepen](https://codepen.io/arcs/pen/aGzNKY) that I refactored to work inside of the Arcade in this project.
 
@@ -194,7 +193,7 @@ This repository's code is licensed under the [MIT License](LICENSE). Anyone may 
 
 Third-party assets credited above still have their own terms until replaced (issues #4, #6). MIT covers James's code only — not these assets:
 
-- Sketchfab Tesla 2018 Model 3 by Ameer Studio (CC-BY) — `public/car-models/tesla-model-3-2018.glb`
+- Tesla Model 3 3D model (unknown source and licence) — `public/car-models/tesla-model-3.glb`
 - Sketchfab 2026 Tesla Model Y Performance by BloxBloger (CC-BY-NC-4.0, non-commercial) — `public/car-models/tesla-model-y-2026.glb`
 - Sketchfab 2024 Tesla Cybertruck Foundation Series by geyges (Sketchfab Standard) — `public/car-models/tesla-cybertruck-2024.glb`
 - 2021 Tesla Model S Plaid and Model X Plaid models shared on #221 (unknown licence) — `public/car-models/tesla-model-s-2021.glb`, `public/car-models/tesla-model-x-2021.glb`

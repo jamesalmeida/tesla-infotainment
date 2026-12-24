@@ -30,6 +30,7 @@ User-facing changes to the Tesla Infotainment Simulator. Format: [Keep a Changel
 
 ### Changed
 
+- Replaced the Model 3 3D model with a new model whose source and licence are unknown.
 - The 3D model starts downloading straight after the HTML, and Open Sans loads through a stylesheet link with preconnect instead of an inline `@import`.
 - Hosting moved to Vercel, with the live app at https://tesla-infotainment-display.vercel.app/. The GitHub workflow runs checks only.
 - Touch layouts fill the screen on foldables and installed apps, keep the map controls clear of the island, and let the dock reach the bottom edge. Desktop layouts are unchanged.
