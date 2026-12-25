@@ -10,7 +10,7 @@ Experience a simulated Tesla infotainment system in your browser!
 
 ## Features to try out
 
-- Realistic 3D models of a Tesla Model 3, 2026 Model Y, Model S, Model X (with falcon-wing rear doors) and Cybertruck (switch in Toybox > Paint Shop). Try opening the trunk, frunk and doors!
+- Realistic 3D models of a Tesla Model 3, 2026 Model Y, Model S, Model X (with falcon-wing rear doors) and Cybertruck (switch in Toybox > Paint Shop). Try opening the trunk, frunk and doors — the Cybertruck also has a powered tonneau cover and a drop-down tailgate you can click to close.
 - Interactive infotainment system simulation. Play a podcast, adjust the volume, etc.
 - Put the car in reverse (Click the R) and see what's behind you!
 - Try searching on the map. Turn on traffic or different map styles.
@@ -56,7 +56,7 @@ The app is TypeScript (strict), and component styles are CSS Modules. `src/utils
 
 ## Dependency updates
 
-Dependabot opens weekly PRs for npm packages and GitHub Actions. React, react-three-fiber, drei, react-spring and three are grouped into one PR because they must move together.
+Dependabot opens weekly PRs for npm packages and GitHub Actions. React, react-three-fiber, drei, react-spring and three are grouped into their own PR and kept out of the minor-and-patch group because they must move together.
 
 ## Quick Start
 
@@ -198,3 +198,5 @@ Third-party assets credited above still have their own terms until replaced (iss
 - Sketchfab 2024 Tesla Cybertruck Foundation Series by geyges (Sketchfab Standard) — `public/car-models/tesla-cybertruck-2024.glb`
 - 2021 Tesla Model S Plaid and Model X Plaid models shared on #221 (unknown licence) — `public/car-models/tesla-model-s-2021.glb`, `public/car-models/tesla-model-x-2021.glb`
 - OutRun arcade from CodePen (arcs/aGzNKY) plus hotlinked S3 assets
+
+<!-- docs-synced-through: 8e659ca (2026-12-25) -->
